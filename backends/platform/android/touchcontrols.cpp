@@ -162,6 +162,36 @@ TouchControls::FunctionId TouchControls::getFunctionId(int x, int y) {
 
 	float xRatio = float(x) / _screen_width;
 
+	// Calculate the screen aspect ratio to adapt touch zones.
+	// On very wide screens (iPad landscape, Galaxy Fold unfolded landscape),
+	// the center zone can stay larger since there's room.
+	// On nearly-square screens (Galaxy Fold unfolded portrait, ~1.2:1),
+	// we tighten zones so controls don't crowd the center.
+	// The engine area (center) adapts to keep gameplay comfortable.
+	float aspectRatio = float(_screen_width) / float(_screen_height);
+
+	// Galaxy Fold-optimized layout:
+	// Inner screen 2176x1812 landscape → 1.2:1 (wider than tall)
+	// Inner screen 1812x2176 portrait  → 0.83:1
+	// Cover screen 2316x1080            → 2.14:1 (phone-like)
+	//
+	// For unfolded landscape: Left zone = 22%, Center = 56%, Right zone = 22%
+	// For folded/phone-like:  Left zone = 30%, Center = 40%, Right zone = 30%
+	//
+	// Detect foldable by the nearly-square aspect ratio of the inner display
+	if (aspectRatio > 0.9f && aspectRatio < 1.5f) {
+		// Galaxy Fold inner display (unfolded) or similar tablet-like screen
+		// Wider center zone for a comfortable gameplay area, controls pushed to edges
+		if (xRatio < 0.22f) {
+			return kFunctionLeft;
+		} else if (xRatio < 0.78f) {
+			return kFunctionCenter;
+		} else {
+			return kFunctionRight;
+		}
+	}
+
+	// Standard phone aspect ratio (>1.5:1) - compact layout
 	if (xRatio < 0.3) {
 		return kFunctionLeft;
 	} else if (xRatio < 0.7) {

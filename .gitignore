@@ -294,6 +294,13 @@ gmon.out
 #Ignore Android Studio files
 .idea
 
+#Galaxy Fold edition build artifacts
+dists/android/.gradle/
+dists/android/build/
+dists/android/local.properties
+dists/android/lib/
+dists/android/mainAssets/src/main/assets/
+
 #Ignore temporary Android project folder
 android_project
 

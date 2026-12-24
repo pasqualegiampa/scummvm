@@ -7,6 +7,17 @@
 	android:sharedUserMaxSdkVersion="32"
 	tools:targetApi="tiramisu">
 
+	<!-- Galaxy Fold / foldable device support -->
+	<uses-feature
+		android:name="android.hardware.screen.landscape"
+		android:required="false" />
+	<uses-feature
+		android:name="android.hardware.screen.portrait"
+		android:required="false" />
+	<uses-feature
+		android:name="android.software.freeform_window_management"
+		android:required="false" />
+
 	<uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 	<uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
 	<uses-permission android:name="android.permission.INTERNET" />
@@ -57,7 +68,8 @@
 		android:normalScreens="true"
 		android:resizeable="true"
 		android:smallScreens="true"
-		android:xlargeScreens="true" />
+		android:xlargeScreens="true"
+		android:requiresSmallestWidthDp="600" />
 
 	<application
 		android:allowBackup="true"
@@ -67,11 +79,14 @@
 		android:icon="@mipmap/scummvm"
 		android:intentMatchingFlags="enforceIntentFilter"
 		android:label="@string/app_name${nameSuffix}"
-		android:requestLegacyExternalStorage="true">
+		android:requestLegacyExternalStorage="true"
+		android:resizeableActivity="true"
+		android:supportsRtl="true"
+		android:largestWidthLimitDp="9999">
 		<activity
 			android:name=".SplashActivity"
 			android:banner="@drawable/leanback_icon"
-			android:configChanges="orientation|keyboard|keyboardHidden|navigation|screenSize|smallestScreenSize|screenLayout"
+			android:configChanges="density|fontScale|orientation|keyboard|keyboardHidden|mcc|mnc|navigation|screenLayout|screenSize|smallestScreenSize|touchscreen|uiMode"
 			android:exported="true"
 			android:theme="@style/SplashTheme"
 			android:windowSoftInputMode="adjustResize">
@@ -91,7 +106,7 @@
 		<activity
 			android:name=".ScummVMActivity"
 			android:banner="@drawable/leanback_icon"
-			android:configChanges="orientation|keyboard|keyboardHidden|navigation|screenSize|smallestScreenSize|screenLayout"
+			android:configChanges="density|fontScale|orientation|keyboard|keyboardHidden|mcc|mnc|navigation|screenLayout|screenSize|smallestScreenSize|touchscreen|uiMode"
 			android:exported="false"
 			android:launchMode="singleInstance"
 			android:theme="@style/AppTheme"

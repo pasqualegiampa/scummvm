@@ -26,7 +26,7 @@ android {
     defaultConfig {
         applicationId "org.scummvm.scummvm"
 
-        minSdkVersion 16
+        minSdkVersion 31  // Android 12 — required for Galaxy Fold hinge/screen layout features
 
         // Includes the default ProGuard rules files that are packaged with
         // the Android Gradle plugin. To learn more, go to the section about

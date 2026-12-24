@@ -33,6 +33,9 @@ import android.view.InputDevice;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewConfiguration;
+import android.view.Window;
+import android.view.WindowInsets;
+import android.view.WindowInsetsController;
 import android.window.BackEvent;
 import android.window.OnBackAnimationCallback;
 import android.window.OnBackInvokedDispatcher;
@@ -1052,6 +1055,24 @@ public class ScummVMEvents implements
 			Message msg = _handler.obtainMessage(MSG_REPEAT);
 			_handler.sendMessageDelayed(msg, REPEAT_START_DELAY);
 			repeatMove(_repeatingJoystickAxisIdBitFlags, true);
+		}
+	}
+
+	/**
+	 * Force re-application of immersive (fullscreen) system bar state.
+	 * Called on Galaxy Fold fold/unfold transitions so the game stays
+	 * in true fullscreen when switching between the cover and inner display.
+	 */
+	public void forceSystemBarsVisibility() {
+		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+			final Window window = _activity.getWindow();
+			if (window != null) {
+				WindowInsetsController insetsController = window.getInsetsController();
+				if (insetsController != null) {
+					insetsController.hide(WindowInsets.Type.statusBars() | WindowInsets.Type.navigationBars());
+					insetsController.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+				}
+			}
 		}
 	}
 

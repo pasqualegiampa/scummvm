@@ -192,6 +192,14 @@ public class ScummVMActivity extends Activity {
 		}
 
 		layoutButtonLayout(newConfig.orientation, false);
+
+		// Galaxy Fold / foldable display: re-layout when the screen size changes
+		// (fold/unfold transitions are reported as configuration changes
+		//  with different screenLayout/smallestScreenSize values)
+		View rootView = _main_surface.getRootView();
+		if (rootView != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+			_events.forceSystemBarsVisibility();
+		}
 	}
 
 	private boolean isHWKeyboardConnected() {

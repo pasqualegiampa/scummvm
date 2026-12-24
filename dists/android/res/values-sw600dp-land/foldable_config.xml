@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Galaxy Fold 8 / Fold 8 Ultra — Foldable display optimizations.
+  These values apply when the screen width is >= 600dp in landscape mode,
+  which covers the Fold's unfolded inner display (~7.6" @ 2176x1812).
+-->
+<resources>
+    <!-- Larger touch targets for the Fold's big inner screen -->
+    <integer name="touch_dpad_size">84</integer>
+    <integer name="touch_button_size">84</integer>
+    <integer name="touch_dpad_deadzone">28</integer>
+    <integer name="touch_button_deadzone">16</integer>
+
+    <!-- Safe area insets (for the Fold's under-display camera / hole punch) -->
+    <dimen name="fold_safe_area_top">12dp</dimen>
+    <dimen name="fold_safe_area_bottom">12dp</dimen>
+    <dimen name="fold_safe_area_left">12dp</dimen>
+    <dimen name="fold_safe_area_right">12dp</dimen>
+
+    <!-- Larger overlay buttons for the bigger canvas -->
+    <dimen name="overlay_button_size">56dp</dimen>
+    <dimen name="overlay_button_margin">12dp</dimen>
+
+    <!-- Whether to show controls at the edges (foldable bezel area) -->
+    <bool name="foldable_edge_controls">true</bool>
+
+    <!-- Minimum screen aspect ratio for foldable layout activation -->
+    <integer name="foldable_aspect_ratio_numerator">16</integer>
+    <integer name="foldable_aspect_ratio_denominator">9</integer>
+</resources>
