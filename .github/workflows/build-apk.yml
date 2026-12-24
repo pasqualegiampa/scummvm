@@ -69,8 +69,8 @@ jobs:
           # Copy the .a so the linker can find it
           mkdir -p $ANDROID_NDK_ROOT/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/lib/aarch64-linux-android/31/
           cp liboboe.a $ANDROID_NDK_ROOT/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/lib/aarch64-linux-android/31/
-          # Copy headers
-          cp -r include/oboe $ANDROID_NDK_ROOT/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/include/
+          # Copy headers (they're in the source tree, not the build dir)
+          cp -r /tmp/oboe/include/oboe $ANDROID_NDK_ROOT/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/include/
 
       - name: Configure ScummVM for Android
         env:
