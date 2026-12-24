@@ -99,36 +99,10 @@ jobs:
 
       - name: Build APK
         env:
-          ANDROID_SDK_ROOT: ${{ env.ANDROID_HOME }}
+          ANDROID_SDK_ROOT: ${{ env.ANDROID_SDK_ROOT }}
         run: |
-          mkdir -p android_project/lib/arm64-v8a
-          mkdir -p android_project/mainAssets/src/main/assets
-
-          cp dists/android/build.gradle android_project/
-          cp dists/android/settings.gradle android_project/
-          cp dists/android/gradle.properties android_project/
-          cp dists/android/mainAssets.gradle android_project/mainAssets/build.gradle
-          cp -r dists/android/gradle android_project/
-          cp dists/android/gradlew android_project/
-          cp dists/android/AndroidManifest.xml android_project/
-          cp -r dists/android/res android_project/
-          cp -r dists/android/store android_project/ 2>/dev/null || true
-
-          mkdir -p android_project/src/main/java
-          cp -r backends/platform/android/org android_project/src/main/java/
-
-          # Find the built library — it may be libscummvm.so in root or in a build subdir
-          ls -la libscummvm.so 2>/dev/null && cp libscummvm.so android_project/lib/arm64-v8a/ || \
-            find . -name "libscummvm.so" -exec cp {} android_project/lib/arm64-v8a/ \; 2>/dev/null
-          ls -la libloader.so 2>/dev/null && cp libloader.so android_project/lib/arm64-v8a/ || \
-            find . -name "libloader.so" -exec cp {} android_project/lib/arm64-v8a/ \; 2>/dev/null
-
-          cp dists/android/gamepad.svg android_project/mainAssets/src/main/assets/
-
           cd android_project
           chmod +x gradlew
-          echo "sdk.dir=$ANDROID_SDK_ROOT" > local.properties
-          echo "srcdir=$(pwd)" > src.properties
           ./gradlew assembleDebug
 
       - name: Upload APK
