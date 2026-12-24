@@ -1,0 +1,150 @@
+# Build ScummVM Galaxy Fold APK via GitHub Actions
+# Triggered on pushes to galaxy-fold or manual dispatch
+name: Build APK
+
+on:
+  push:
+    branches: [ "galaxy-fold" ]
+  workflow_dispatch:
+    inputs:
+      engines:
+        description: 'Include engines (huge, takes longer)'
+        type: boolean
+        default: false
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        abi: [arm64-v8a]
+      fail-fast: false
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Set up Android NDK & SDK
+        uses: nttld/setup-ndk@v1
+        id: setup-ndk
+        with:
+          ndk-version: r23c
+          add-to-path: false
+
+      - name: Install Android SDK command-line tools
+        run: |
+          mkdir -p $HOME/android-sdk
+          cd $HOME/android-sdk
+          curl -sL https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -o cmdline-tools.zip
+          unzip -q cmdline-tools.zip
+          mkdir -p cmdline-tools/latest
+          mv cmdline-tools/* cmdline-tools/latest/ 2>/dev/null || true
+          mv cmdline-tools cmdline-tools-latest 2>/dev/null || true
+          export ANDROID_SDK_ROOT=$HOME/android-sdk
+          yes | $HOME/android-sdk/cmdline-tools/latest/bin/sdkmanager --sdk_root=$ANDROID_SDK_ROOT \
+            "platforms;android-34" \
+            "build-tools;34.0.0" \
+            "ndk;23.2.8568313" > /dev/null 2>&1 || true
+          echo "ANDROID_SDK_ROOT=$HOME/android-sdk" >> $GITHUB_ENV
+          echo "ANDROID_NDK_HOME=$HOME/android-sdk/ndk/23.2.8568313" >> $GITHUB_ENV
+
+      - name: Install build tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq \
+            build-essential autoconf automake libtool pkg-config \
+            libsdl2-dev libflac-dev libvorbis-dev libmad0-dev \
+            libpng-dev libjpeg-dev libtheora-dev libfaad-dev \
+            libfreetype6-dev libfribidi-dev zlib1g-dev \
+            libcurl4-openssl-dev gettext
+
+      - name: Configure ScummVM for Android
+        env:
+          NDK_ROOT: ${{ steps.setup-ndk.outputs.ndk-path }}
+          ANDROID_SDK_ROOT: $HOME/android-sdk
+          ANDROID_NDK_ROOT: $HOME/android-sdk/ndk/23.2.8568313
+        run: |
+          chmod +x configure
+          ./configure \
+            --host=android-${{ matrix.abi }} \
+            --enable-all-engines \
+            --disable-debug \
+            --enable-release \
+            --enable-optimizations \
+            --enable-mt32emu \
+            --enable-libcurl \
+            --enable-vorbis \
+            --enable-flac \
+            --enable-mad \
+            --enable-png \
+            --enable-jpeg \
+            --enable-theoradec \
+            --enable-faad \
+            --enable-freetype \
+            --enable-fribidi \
+            --enable-cloud \
+            --enable-taskbar 2>&1 | tail -30
+
+      - name: Build native libraries
+        run: |
+          make -j$(nproc) 2>&1 | tail -50
+          make libloader.so 2>&1 | tail -20
+
+      - name: Prepare Gradle project and build APK
+        env:
+          ANDROID_SDK_ROOT: $HOME/android-sdk
+          ANDROID_NDK_HOME: $HOME/android-sdk/ndk/23.2.8568313
+        run: |
+          # Create the Gradle project directory
+          mkdir -p android_project
+          mkdir -p android_project/lib/${{ matrix.abi }}
+          mkdir -p android_project/mainAssets/src/main/assets
+
+          # Copy Gradle files from dists/android
+          cp dists/android/build.gradle android_project/
+          cp dists/android/settings.gradle android_project/
+          cp dists/android/gradle.properties android_project/
+          cp dists/android/mainAssets.gradle android_project/mainAssets/build.gradle
+          cp -r dists/android/gradle android_project/
+          cp dists/android/gradlew android_project/
+          cp dists/android/AndroidManifest.xml android_project/
+          cp -r dists/android/res android_project/
+          cp -r dists/android/store android_project/
+
+          # Copy Java source
+          mkdir -p android_project/src/main/java
+          cp -r backends/platform/android/org android_project/src/main/java/
+
+          # Copy native libraries
+          cp libscummvm.so android_project/lib/${{ matrix.abi }}/
+          cp libloader.so android_project/lib/${{ matrix.abi }}/
+
+          # Copy help file and gamepad SVG
+          cp dists/android/android-help.zip android_project/mainAssets/src/main/assets/ 2>/dev/null || true
+          cp dists/android/gamepad.svg android_project/mainAssets/src/main/assets/
+
+          # Build APK
+          cd android_project
+          chmod +x gradlew
+          echo "sdk.dir=$ANDROID_SDK_ROOT" > local.properties
+          echo "srcdir=$(pwd)" > src.properties
+          ./gradlew assembleDebug 2>&1 | tail -100
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: scummvm-galaxy-fold-${{ matrix.abi }}
+          path: android_project/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
