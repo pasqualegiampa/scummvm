@@ -6,6 +6,10 @@ on:
     branches: [ "galaxy-fold" ]
   workflow_dispatch:
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: ubuntu-24.04
@@ -51,7 +55,7 @@ jobs:
 
       - name: Build Oboe (Android audio library)
         run: |
-          git clone --depth 1 --branch 1.9.2 https://github.com/google/oboe.git /tmp/oboe
+          git clone --depth 1 --branch 1.9.3 https://github.com/google/oboe.git /tmp/oboe
           # Oboe is a header-only C++ library for NDK builds.
           # The headers are all that's needed — the .so is linked via -loboe
           # but the NDK doesn't ship it. We need to prebuilt it:
