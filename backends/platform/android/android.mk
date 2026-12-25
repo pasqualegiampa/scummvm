@@ -62,7 +62,7 @@ ifneq ($(GAMES_BUNDLE_DIRECTORY),)
 endif
 	$(INSTALL) -d $(PATH_BUILD_ASSETS)/doc/
 	$(INSTALL) -c -m 644 $(DIST_FILES_DOCS) $(PATH_BUILD_ASSETS)/doc/
-	(cd $(PATH_BUILD_ASSETS)/ && find assets doc -type f | sort | xargs md5sum) > $@
+	(cd $(PATH_BUILD_ASSETS)/ && find assets doc -type f -print0 | sort -z | xargs -0 md5sum) > $@
 
 $(PATH_BUILD_LIBSCUMMVM): libscummvm.so | $(PATH_BUILD)
 	$(INSTALL) -d  $(PATH_BUILD_LIB)
