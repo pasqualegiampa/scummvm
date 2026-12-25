@@ -5,6 +5,11 @@ on:
   push:
     branches: [ "galaxy-fold" ]
   workflow_dispatch:
+    inputs:
+      bundle_games:
+        description: 'Bundle freeware/abandonware games into the APK (auto-detected on install)'
+        type: boolean
+        default: true
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -17,6 +22,10 @@ jobs:
       matrix:
         abi: [arm64-v8a]
       fail-fast: false
+    env:
+      # Push events have no inputs -> default to bundling games.
+      # workflow_dispatch can set bundle_games=false for a slim APK.
+      BUNDLE_GAMES: ${{ github.event.inputs.bundle_games || 'true' }}
 
     steps:
       - name: Checkout
@@ -74,6 +83,17 @@ jobs:
           # Copy headers (they're in the source tree, not the build dir)
           cp -r /tmp/oboe/include/oboe $ANDROID_NDK_ROOT/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/include/
 
+      - name: Download & extract freeware games
+        if: env.BUNDLE_GAMES == 'true'
+        run: |
+          # Pulls the curated freeware/abandonware game list (only games officially
+          # released for free by their copyright holders) from downloads.scummvm.org
+          # and extracts each into its own folder under /tmp/games-bundle/games.
+          python3 dists/android/build-games-bundle.py --out-dir /tmp/games-bundle
+          echo "--- bundled games ---"
+          ls -1 /tmp/games-bundle/games
+          du -sh /tmp/games-bundle/games
+
       - name: Configure ScummVM for Android
         env:
           ANDROID_SDK_ROOT: ${{ env.ANDROID_SDK_ROOT }}
@@ -94,7 +114,15 @@ jobs:
 
       - name: Build native libraries
         run: |
-          make -j$(nproc)
+          # If games were downloaded, pass GAMES_BUNDLE_DIRECTORY so the make
+          # asset step copies them into the APK (assets/assets/games) and hashes
+          # them into MD5SUMS. ScummVM then auto-detects them recursively on
+          # first launch / app-version update.
+          if [ "$BUNDLE_GAMES" = "true" ] && [ -d /tmp/games-bundle/games ]; then
+            make -j$(nproc) GAMES_BUNDLE_DIRECTORY=/tmp/games-bundle/games
+          else
+            make -j$(nproc)
+          fi
           make libloader.so
 
       - name: Build APK
